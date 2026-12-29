@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Vinyl — your memories have a soundtrack</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['Fraunces', 'Georgia', 'serif'],
+          sans: ['Inter', '-apple-system', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0a0b;
+    --bg-elevated: #121214;
+    --surface: #17181a;
+    --surface-hover: #202124;
+    --surface-active: #26282b;
+    --border: #262729;
+    --border-soft: #1e1f21;
+    --accent: #35d07f;
+    --accent-dim: rgba(53, 208, 127, 0.14);
+    --accent-ink: #063819;
+    --text: #f2f1ed;
+    --text-muted: #a3a3a8;
+    --text-faint: #616266;
+    --danger: #e6584f;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  body { margin: 0; min-height: 100vh; }
+
+  .font-display { font-family: 'Fraunces', Georgia, serif; }
+
+  ::selection { background: var(--accent-dim); color: var(--text); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a2b2e; border-radius: 8px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #38393d; }
+  * { scrollbar-width: thin; scrollbar-color: #2a2b2e transparent; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  /* film-grain overlay */
+  .grain {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* vinyl record */
+  .vinyl {
+    position: relative;
+    border-radius: 50%;
+    aspect-ratio: 1/1;
+    background:
+      repeating-radial-gradient(circle at center,
+        #131313 0px, #131313 2px,
+        #060606 2.6px, #060606 4px);
+    box-shadow: 0 18px 40px -14px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.04);
+    animation: spin 6s linear infinite;
+    animation-play-state: paused;
+  }
+  .vinyl-wrap:hover .vinyl { animation-play-state: running; }
+  .vinyl-wrap:hover .vinyl-scale { transform: scale(1.035); }
+  .vinyl-scale { transition: transform 0.35s cubic-bezier(.2,.8,.2,1); }
+  .vinyl::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.07), transparent 45%);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .vinyl-label {
+    position: absolute;
+    inset: 30%;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.12);
+  }
+  .vinyl-label::after {
+    content: '';
+    position: absolute;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #0a0a0b;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.15);
+  }
+
+  .card-lift { transition: transform 0.25s ease, background-color 0.2s ease, border-color 0.2s ease; }
+  .card-lift:hover { transform: translateY(-3px); }
+
+  .fade-slide-in { animation: fadeSlideIn 0.6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  .modal-pop { animation: modalPop 0.28s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes modalPop { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .scrim-in { animation: scrimIn 0.25s ease both; }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .panel-slide { animation: panelSlide 0.3s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes panelSlide { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+  .toast-in { animation: toastIn 0.35s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  textarea, input, select { font-family: inherit; }
+  textarea:focus, input:focus, select:focus { outline: none; }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.75);
+    cursor: pointer;
+  }
+
+  .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .drop-cap:first-letter {
+    font-family: 'Fraunces', Georgia, serif;
+    float: left;
+    font-size: 3.4em;
+    line-height: 0.8;
+    padding-right: 0.08em;
+    padding-top: 0.05em;
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="grain"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+/* ----------------------------- Icons ----------------------------- */
+const Icon = ({ name, size = 18, className = "", strokeWidth = 1.75 }) => {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth, strokeLinecap: "round", strokeLinejoin: "round", className };
+  switch (name) {
+    case 'home': return <svg {...common}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h5v-6h4v6h5V9.5" /></svg>;
+    case 'disc': return <svg {...common}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.6" /></svg>;
+    case 'heart': return <svg {...common}><path d="M12 20.3S4.7 15.8 2.3 11.2C1 8.6 2.2 5.4 5 4.4c2-.7 4 .1 5 1.9.9-1.7 3-2.6 5-1.9 2.8 1 4 4.2 2.7 6.8-2.4 4.6-10 9.1-10 9.1Z" /></svg>;
+    case 'heartFill': return <svg {...common} fill="currentColor"><path d="M12 20.3S4.7 15.8 2.3 11.2C1 8.6 2.2 5.4 5 4.4c2-.7 4 .1 5 1.9.9-1.7 3-2.6 5-1.9 2.8 1 4 4.2 2.7 6.8-2.4 4.6-10 9.1-10 9.1Z" /></svg>;
+    case 'archive': return <svg {...common}><rect x="3" y="4" width="18" height="4" rx="1.2" /><path d="M5 8.4V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.4" /><path d="M10 13h4" /></svg>;
+    case 'inbox': return <svg {...common}><path d="M4 13h4.2l1.3 2.6h4.9L15.8 13H20" /><path d="M4 13 5.8 5.4A1 1 0 0 1 6.8 4.6h10.4a1 1 0 0 1 1 .8L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6Z" /></svg>;
+    case 'settings': return <svg {...common}><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /><circle cx="8.5" cy="7" r="1.6" fill="currentColor" stroke="none" /><circle cx="15.5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="10.5" cy="17" r="1.6" fill="currentColor" stroke="none" /></svg>;
+    case 'search': return <svg {...common}><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.4" y2="16.4" /></svg>;
+    case 'plus': return <svg {...common}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>;
+    case 'x': return <svg {...common}><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>;
+    case 'edit': return <svg {...common}><path d="M4 20h4L18.5 9.5a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16v4Z" /><path d="M13 6.3 17.7 11" /></svg>;
+    case 'trash': return <svg {...common}><path d="M4 7h16" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /><path d="M6 7l1 12.2A1 1 0 0 0 8 20h8a1 1 0 0 0 1-1L18 7" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>;
+    case 'chevronLeft': return <svg {...common}><polyline points="15 18 9 12 15 6" /></svg>;
+    case 'chevronRight': return <svg {...common}><polyline points="9 18 15 12 9 6" /></svg>;
+    case 'chevronUp': return <svg {...common}><polyline points="6 15 12 9 18 15" /></svg>;
+    case 'chevronDown': return <svg {...common}><polyline points="6 9 12 15 18 9" /></svg>;
+    case 'play': return <svg {...common} fill="currentColor"><polygon points="6 4 20 12 6 20" /></svg>;
+    case 'skipBack': return <svg {...common} fill="currentColor"><polygon points="19 5 19 19 9 12" /><rect x="5" y="5" width="2" height="14" /></svg>;
+    case 'skipForward': return <svg {...common} fill="currentColor"><polygon points="5 5 5 19 15 12" /><rect x="17" y="5" width="2" height="14" /></svg>;
+    case 'list': return <svg {...common}><line x1="9" y1="7" x2="20" y2="7" /><line x1="9" y1="12" x2="20" y2="12" /><line x1="9" y1="17" x2="20" y2="17" /><circle cx="4.5" cy="7" r="1.3" fill="currentColor" stroke="none" /><circle cx="4.5" cy="12" r="1.3" fill="currentColor" stroke="none" /><circle cx="4.5" cy="17" r="1.3" fill="currentColor" stroke="none" /></svg>;
+    case 'mapPin': return <svg {...common}><path d="M12 21s7-6.2 7-11.4A7 7 0 0 0 5 9.6C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.6" r="2.3" /></svg>;
+    case 'users': return <svg {...common}><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17.3" cy="9" r="2.3" /><path d="M15.6 14.2c2.5.5 4.4 2.6 4.4 5.8" /></svg>;
+    case 'tag': return <svg {...common}><path d="M11 3h6a2 2 0 0 1 2 2v6a2 2 0 0 1-.6 1.4l-8 8a2 2 0 0 1-2.8 0l-6-6a2 2 0 0 1 0-2.8l8-8A2 2 0 0 1 11 3Z" /><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" /></svg>;
+    case 'clock': return <svg {...common}><circle cx="12" cy="12" r="8.4" /><path d="M12 7.6V12l2.8 1.8" /></svg>;
+    case 'calendar': return <svg {...common}><rect x="3.5" y="5" width="17" height="15" rx="1.6" /><line x1="3.5" y1="9.6" x2="20.5" y2="9.6" /><line x1="8" y1="3" x2="8" y2="7" /><line x1="16" y1="3" x2="16" y2="7" /></svg>;
+    case 'check': return <svg {...common}><polyline points="5 12.5 10 17 19 7" /></svg>;
+    case 'arrowLeft': return <svg {...common}><line x1="19" y1="12" x2="5" y2="12" /><polyline points="11 6 5 12 11 18" /></svg>;
+    case 'sparkle': return <svg {...common}><path d="M12 3.2 13.7 9l5.6 1.7-5.6 1.7L12 18.2l-1.7-5.8L4.7 10.7l5.6-1.7L12 3.2Z" /></svg>;
+    case 'moodMoon': return <svg {...common}><path d="M19.2 15.4A7.7 7.7 0 0 1 8.6 4.8 7.8 7.8 0 1 0 19.2 15.4Z" /></svg>;
+    case 'moodSun': return <svg {...common}><circle cx="12" cy="12" r="4.1" /><path d="M12 2.8v2.1M12 19.1v2.1M21.2 12h-2.1M4.9 12H2.8M18.5 5.5 17 7M7 17l-1.5 1.5M18.5 18.5 17 17M7 7 5.5 5.5" /></svg>;
+    case 'moodCloud': return <svg {...common}><path d="M7.2 18.2h9.4a4.2 4.2 0 0 0 .5-8.4A5.6 5.6 0 0 0 6.5 8.6a4.9 4.9 0 0 0 .7 9.6Z" /></svg>;
+    case 'moodHeart': return <svg {...common}><path d="M12 20.1S4.7 15.6 2.9 11.3C1.8 8.6 3.3 5.5 6.1 5c2.1-.4 4.1.7 5.1 2.5 1-1.8 3-2.9 5.1-2.5 2.8.5 4.3 3.6 3.2 6.3-1.8 4.3-7.5 8.8-7.5 8.8Z" /></svg>;
+    case 'moodRain': return <svg {...common}><path d="M7.2 13.8h9.4a4.2 4.2 0 0 0 .5-8.4A5.6 5.6 0 0 0 6.5 4.2a4.9 4.9 0 0 0 .7 9.6Z" /><path d="M8.5 17.2 7.6 20M13 17.2 12.1 20M17.5 17.2 16.6 20" /></svg>;
+    case 'moodSparkles': return <svg {...common}><path d="M10.5 4.1 11.7 8l3.8 1.2-3.8 1.2-1.2 3.9-1.2-3.9-3.8-1.2L9.3 8l1.2-3.9Z" /><path d="m18 13.4.7 2.2 2.2.7-2.2.7-.7 2.2-.7-2.2-2.2-.7 2.2-.7.7-2.2Z" /></svg>;
+    case 'moodDefault': return <svg {...common}><circle cx="12" cy="12" r="7.5" /><path d="M8.5 12h7M12 8.5v7" /></svg>;
+    case 'menu': return <svg {...common}><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></svg>;
+    case 'filter': return <svg {...common}><path d="M4 5h16" /><path d="M7 12h10" /><path d="M10 19h4" /></svg>;
+    case 'music': return <svg {...common}><path d="M9 18V5.5l11-2V16" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" /></svg>;
+    case 'external': return <svg {...common}><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>;
+    case 'sort': return <svg {...common}><path d="M7 4v16" /><polyline points="3.5 8 7 4 10.5 8" /><path d="M17 20V4" /><polyline points="13.5 16 17 20 20.5 16" /></svg>;
+    default: return null;
+  }
+};
+
+const MOOD_ICON_MAP = {
+  'late-nights': 'moodMoon',
+  'good-days': 'moodSun',
+  'nostalgia': 'moodCloud',
+  'people-i-love': 'moodHeart',
+  'difficult-days': 'moodRain',
+  'little-things': 'moodSparkles',
+};
+
+function MoodIcon({ mood, size = 22, className = '' }) {
+  const iconName = mood?.icon || MOOD_ICON_MAP[mood?.id] || 'moodDefault';
+  return <Icon name={iconName} size={size} className={className} />;
+}
+
+/* ----------------------------- Data ----------------------------- */
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+const GRADIENT_PRESETS = [
+  ['#232946', '#0f1229'],
+  ['#e8a33d', '#c9542c'],
+  ['#8b7aa8', '#443b5c'],
+  ['#e0546b', '#8f2839'],
+  ['#5c7c99', '#26374a'],
+  ['#f4cf65', '#e8935a'],
+  ['#3fae7a', '#1a4d38'],
+  ['#7aa8c9', '#2b3f66'],
+];
+
+const DEFAULT_MOODS = [
+  { id: 'late-nights', name: 'Late Nights', emoji: '🌙', description: 'Some thoughts only arrive after midnight.', gradient: GRADIENT_PRESETS[0], custom: false },
+  { id: 'good-days', name: 'Good Days', emoji: '☀️', description: 'The ordinary days that turned out to be good ones.', gradient: GRADIENT_PRESETS[5], custom: false },
+  { id: 'nostalgia', name: 'Nostalgia', emoji: '💭', description: 'For the moments that keep coming back.', gradient: GRADIENT_PRESETS[2], custom: false },
+  { id: 'people-i-love', name: 'People I Love', emoji: '❤️', description: 'The ones who show up in every good memory.', gradient: GRADIENT_PRESETS[3], custom: false },
+  { id: 'difficult-days', name: 'Difficult Days', emoji: '🌧️', description: 'Hard ones, kept anyway.', gradient: GRADIENT_PRESETS[4], custom: false },
+  { id: 'little-things', name: 'Little Things', emoji: '✨', description: 'Small moments that deserved a place.', gradient: GRADIENT_PRESETS[6], custom: false },
+];
+
+const todayISO = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  // Local calendar date (toISOString would give yesterday's date before 5:30 AM in India).
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const SAMPLE_ENTRIES = [
+  {
+    title: 'The Night I Finally Understood',
+    song: { title: 'Clair de Lune', artist: 'Claude Debussy', url: '' },
+    date: todayISO(0), time: '23:47', mood: 'late-nights', location: 'Chennai',
+    people: '', tags: ['late-night', 'thoughts'], favorite: true, archived: false,
+    content: `I don't know why I remember this particular night so clearly. Nothing happened, not really — I was just lying there, listening to the fan tick, thinking about a conversation from three years ago that suddenly made sense.\n\nMaybe that's how it works. The understanding doesn't arrive when the thing happens. It arrives later, quietly, when you're not even trying, and it picks midnight to show up because midnight is the only time you're still enough to notice.`,
+  },
+  {
+    title: 'The Rainy Walk Home',
+    song: { title: 'Raindrops Keep Fallin\' on My Head', artist: 'B.J. Thomas', url: '' },
+    date: todayISO(0), time: '18:20', mood: 'nostalgia', location: 'Chennai',
+    people: 'Ravi', tags: ['rain', 'walking'], favorite: false, archived: false,
+    content: `Something about the rain made the entire walk home feel slower, like the city had turned its volume down just for us. Ravi didn't have an umbrella and refused to share mine out of principle, so we were both soaked by the time we reached the gate, laughing about nothing.\n\nI keep thinking I should remember more days like this — not the big ones, just the wet, ordinary ones that somehow end up being the ones I miss.`,
+  },
+  {
+    title: '2:17 AM Thoughts',
+    song: { title: 'Midnight City', artist: 'M83', url: '' },
+    date: todayISO(-9), time: '02:17', mood: 'late-nights', location: 'Vellore',
+    people: '', tags: ['insomnia', 'thoughts'], favorite: false, archived: false,
+    content: `I couldn't sleep again. Somehow the quietest moments always make me think about the loudest parts of my life — deadlines, half-finished plans, a version of myself I keep meaning to become.\n\nEventually I stopped fighting it and just let the thoughts run their lap. They usually get tired before I do.`,
+  },
+  {
+    title: 'First Day',
+    song: { title: 'Here Comes the Sun', artist: 'The Beatles', url: '' },
+    date: todayISO(-14), time: '09:10', mood: 'good-days', location: 'VIT Vellore',
+    people: 'Meera, Arjun, Divya', tags: ['college', 'milestone'], favorite: true, archived: false,
+    content: `Walking into the room, I knew absolutely nobody. Five hours later I somehow had three new people to text, a half-formed group project idea, and directions to a canteen apparently famous for its filter coffee.\n\nI want to remember how uncertain today felt, mostly so that a year from now I can be amazed at how normal all of this became.`,
+  },
+  {
+    title: 'Sunday Market Colors',
+    song: { title: 'Lovely Day', artist: 'Bill Withers', url: '' },
+    date: todayISO(-11), time: '11:00', mood: 'little-things', location: 'Vellore',
+    people: '', tags: ['little-things', 'weekend'], favorite: false, archived: false,
+    content: `There's a fruit stall near the market that stacks oranges into a perfect pyramid every single Sunday, and every single Sunday I take a photo like I haven't already got twelve of the same thing.\n\nSome things don't need a bigger reason to be worth remembering than "it made me happy for ten seconds."`,
+  },
+  {
+    title: "Appuppa's Phone Call",
+    song: { title: 'Vellai Pookal', artist: 'A.R. Rahman', url: '' },
+    date: todayISO(-6), time: '20:05', mood: 'people-i-love', location: 'On a call',
+    people: 'Appuppa', tags: ['family', 'calls'], favorite: true, archived: false,
+    content: `Appuppa called to ask one question. The question was answered in 11 seconds. The remaining 39 minutes were complaints about the price of vegetables, somebody’s son getting married, and why I’m not visiting Kerala.`,
+  },
+  {
+    title: "The Exam I Almost Didn't Take",
+    song: { title: 'Under Pressure', artist: 'Queen & David Bowie', url: '' },
+    date: todayISO(-16), time: '07:45', mood: 'difficult-days', location: 'VIT Vellore',
+    people: '', tags: ['stress', 'exams'], favorite: false, archived: false,
+    content: `Woke up at 6 AM feeling like I was about to lock in. Had 4 entire modules left and had studied absolutely nothing. Spent the first 20 minutes mentally preparing to study, then another 20 minutes accepting my fate. Somehow convinced myself that 6 AM gave me enough time to learn an entire semester before breakfast.`,
+  },
+  {
+    title: 'Rooftop with Old Friends',
+    song: { title: 'Mustafa Mustafa', artist: 'A.R. Rahman', url: '' },
+    date: todayISO(-19), time: '22:30', mood: 'nostalgia', location: 'Chennai',
+    people: 'Kavya, Sanjay, Ravi', tags: ['friends', 'nostalgia'], favorite: true, archived: false,
+    content: `We hadn't all been in the same city in over a year, and somehow within ten minutes we'd fallen back into the exact same jokes from school, like no time had passed at all.\n\nThe lights of the street below looked smaller than I remembered. Everything did, actually — except how easy it still was to be around them.`,
+  },
+  {
+    title: 'The Song That Made Me Cry',
+    song: { title: 'Fix You', artist: 'Coldplay', url: '' },
+    date: todayISO(-24), time: '16:40', mood: 'little-things', location: 'Vellore',
+    people: '', tags: ['music'], favorite: false, archived: false,
+    content: `It came on shuffle, completely uninvited, and by the second verse I had to sit down on the hostel steps because apparently that's just how my body processes certain songs now.\n\nI'm not even sure what specifically got me. Just that some part of this year is folded into that melody, and I didn't know it until today.`,
+  },
+  {
+    title: 'A Quiet Sunrise',
+    song: { title: 'Sunrise', artist: 'Norah Jones', url: '' },
+    date: todayISO(-28), time: '06:15', mood: 'good-days', location: 'Vellore',
+    people: '', tags: ['mornings'], favorite: false, archived: false,
+    content: `Woke up early by accident and decided to stay up out of curiosity. The sky did the whole gradient thing — navy to rose to that pale gold — while the campus was still mostly asleep.\n\nNo plans, no responsibilities attached to this one. Just a sky, and me deciding to actually look at it for once.`,
+  },
+  {
+    title: 'The Fight I Regret',
+    song: { title: 'The Night We Met', artist: 'Lord Huron', url: '' },
+    date: todayISO(-31), time: '21:00', mood: 'difficult-days', location: 'Chennai',
+    people: 'Appa', tags: ['family', 'conflict'], favorite: false, archived: true,
+    content: `We said things neither of us meant, in that specific way where you can feel the conversation going wrong and keep talking anyway. I slammed a door, which I'm not proud of.\n\nI'm archiving this one, not deleting it. I think some memories are worth keeping around specifically so future me remembers how it felt to be wrong.`,
+  },
+];
+
+function buildInitialEntries() {
+  const now = Date.now();
+  return SAMPLE_ENTRIES.map((e, i) => ({
+    id: uid(),
+    title: e.title,
+    content: e.content,
+    date: e.date,
+    time: e.time,
+    mood: e.mood,
+    location: e.location || '',
+    people: e.people || '',
+    tags: e.tags || [],
+    song: e.song || null,
+    favorite: !!e.favorite,
+    archived: !!e.archived,
+    createdAt: now - (SAMPLE_ENTRIES.length - i) * 86400000,
+    updatedAt: now - (SAMPLE_ENTRIES.length - i) * 86400000,
+  }));
+}
+
+/* ----------------------------- Persistence ----------------------------- */
+const STORAGE_KEY = 'reframe.v1';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.moods)) return null;
+    return parsed;
+  } catch (err) {
+    return null;
+  }
+}
+
+function saveState(state) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) { /* storage unavailable — app still works for this session */ }
+}
+
+/* ----------------------------- Helpers ----------------------------- */
+function formatDateLong(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+}
+function formatDateShort(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+function formatTime12(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+function moodById(moods, id) { return moods.find(m => m.id === id) || null; }
+const plural = (n, word) => `${n} ${n === 1 ? word : word === 'memory' ? 'memories' : word + 's'}`;
+
+/* A memory's soundtrack: only http(s) links are ever rendered, so a pasted javascript: URL can't run. */
+function safeUrl(url) {
+  if (!url) return '';
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+  } catch (err) { return ''; }
+}
+function hasSong(entry) { return !!(entry && entry.song && entry.song.title && entry.song.title.trim()); }
+function songLabel(song) { return song.artist ? `${song.title} — ${song.artist}` : song.title; }
+// Use the saved link if there is one, otherwise search Spotify for the song.
+function listenUrl(song) {
+  return safeUrl(song.url) || `https://open.spotify.com/search/${encodeURIComponent([song.title, song.artist].filter(Boolean).join(' '))}`;
+}
+
+function matchesSearch(entry, mood, q) {
+  if (!q) return true;
+  const hay = [entry.title, entry.content, mood ? mood.name : '', entry.location, entry.people, entry.song?.title, entry.song?.artist, ...(entry.tags || [])].join(' ').toLowerCase();
+  return hay.includes(q.toLowerCase());
+}
+
+function applyFiltersSort(list, moods, { search, sortBy, filters }) {
+  let out = list.filter(e => {
+    const mood = moodById(moods, e.mood);
+    if (!matchesSearch(e, mood, search)) return false;
+    if (filters.moodIds && filters.moodIds.length && !filters.moodIds.includes(e.mood)) return false;
+    if (filters.tags && filters.tags.length && !filters.tags.some(t => (e.tags || []).includes(t))) return false;
+    if (filters.dateFrom && e.date < filters.dateFrom) return false;
+    if (filters.dateTo && e.date > filters.dateTo) return false;
+    return true;
+  });
+  out.sort((a, b) => {
+    if (sortBy === 'newest') return (b.date + b.time).localeCompare(a.date + a.time);
+    if (sortBy === 'oldest') return (a.date + a.time).localeCompare(b.date + b.time);
+    if (sortBy === 'edited') return b.updatedAt - a.updatedAt;
+    if (sortBy === 'alpha') return a.title.localeCompare(b.title);
+    return 0;
+  });
+  return out;
+}
+
+function gradientCSS(gradient) {
+  return `linear-gradient(145deg, ${gradient[0]}, ${gradient[1]})`;
+}
+
+/* ----------------------------- Small UI atoms ----------------------------- */
+function Btn({ children, variant = 'ghost', size = 'md', className = '', ...props }) {
+  const sizes = { sm: 'text-xs px-3 py-1.5 gap-1.5', md: 'text-sm px-4 py-2.5 gap-2', lg: 'text-sm px-6 py-3 gap-2' };
+  const variants = {
+    solid: 'bg-[var(--accent)] text-[var(--accent-ink)] hover:brightness-110 font-semibold',
+    ghost: 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] border border-[var(--border)]',
+    plain: 'text-[var(--text-muted)] hover:text-[var(--text)]',
+    danger: 'bg-transparent text-[var(--danger)] border border-[var(--danger)]/40 hover:bg-[var(--danger)]/10',
+  };
+  return (
+    <button className={`inline-flex items-center justify-center rounded-full transition-colors duration-150 whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none ${sizes[size]} ${variants[variant]} ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+function IconBtn({ name, onClick, active, title, size = 18, className = '', danger = false }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors duration-150
+        ${active ? 'text-[var(--accent)] bg-[var(--accent-dim)]' : danger ? 'text-[var(--text-muted)] hover:text-[var(--danger)] hover:bg-[var(--danger)]/10' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}
+        ${className}`}
+    >
+      <Icon name={name} size={size} />
+    </button>
+  );
+}
+
+function Chip({ children, onRemove, tone = 'default' }) {
+  const tones = {
+    default: 'bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]',
+    accent: 'bg-[var(--accent-dim)] text-[var(--accent)] border-transparent',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs ${tones[tone]}`}>
+      {children}
+      {onRemove && (
+        <button onClick={onRemove} className="hover:text-[var(--text)]"><Icon name="x" size={12} /></button>
+      )}
+    </span>
+  );
+}
+
+function EmptyState({ icon, title, body, action }) {
+  return (
+    <div className="flex flex-col items-center justify-center text-center py-24 px-6">
+      <div className="w-14 h-14 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center mb-5 text-[var(--text-faint)]">
+        <Icon name={icon} size={24} />
+      </div>
+      <h3 className="font-display text-xl mb-1.5">{title}</h3>
+      <p className="text-[var(--text-muted)] text-sm max-w-xs mb-5">{body}</p>
+      {action}
+    </div>
+  );
+}
+
+/* ----------------------------- Toast ----------------------------- */
+function Toast({ toast }) {
+  if (!toast) return null;
+  return (
+    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] toast-in">
+      <div className="bg-[var(--bg-elevated)] border border-[var(--border)] text-sm px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
+        <Icon name="check" size={14} className="text-[var(--accent)]" />
+        {toast}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Sidebar ----------------------------- */
+function Sidebar({ page, goto, moods, onCreateMood, entryCounts }) {
+  const navItem = (icon, label, target, extra) => {
+    const isActive = page.type === target || (target === 'mood' && page.type === 'mood' && page.id === extra);
+    return (
+      <button
+        onClick={() => goto(extra ? { type: target, id: extra } : { type: target })}
+        className={`group w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors
+          ${isActive ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/60'}`}
+      >
+        <span className={isActive ? 'text-[var(--accent)]' : ''}><Icon name={icon} size={18} /></span>
+        <span className="truncate">{label}</span>
+      </button>
+    );
+  };
+
+  return (
+    <aside className="hidden md:flex md:flex-col w-64 shrink-0 h-screen sticky top-0 px-4 py-6 border-r border-[var(--border-soft)]">
+      <div className="flex items-center gap-2.5 px-2 mb-8">
+        <div className="w-8 h-8 rounded-full bg-[var(--accent)] flex items-center justify-center shrink-0">
+          <Icon name="disc" size={16} className="text-[var(--accent-ink)]" />
+        </div>
+        <span className="font-display text-lg tracking-tight">Vinyl</span>
+      </div>
+
+      <nav className="flex flex-col gap-0.5 mb-7">
+        {navItem('home', 'Home', 'home')}
+        {navItem('inbox', 'Your Memories', 'library')}
+        {navItem('heart', 'Favorites', 'favorites')}
+        {navItem('archive', 'Archive', 'archive')}
+        {navItem('settings', 'Settings', 'settings')}
+      </nav>
+
+      <div className="h-px bg-[var(--border-soft)] mb-5" />
+
+      <div className="flex items-center justify-between px-2 mb-2">
+        <span className="text-xs uppercase tracking-wider text-[var(--text-faint)]">Mood Playlists</span>
+        <button onClick={onCreateMood} className="text-[var(--text-faint)] hover:text-[var(--accent)]" title="Create mood">
+          <Icon name="plus" size={15} />
+        </button>
+      </div>
+      <div className="flex-1 overflow-y-auto flex flex-col gap-0.5 pr-1">
+        {moods.map(m => {
+          const active = page.type === 'mood' && page.id === m.id;
+          return (
+            <button
+              key={m.id}
+              onClick={() => goto({ type: 'mood', id: m.id })}
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors
+                ${active ? 'bg-[var(--surface)] text-[var(--text)]' : 'text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]/60'}`}
+            >
+              <span className="leading-none shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text)] transition-colors">
+                <MoodIcon mood={m} size={21} />
+              </span>
+              <span className="truncate flex-1 text-left">{m.name}</span>
+              <span className="text-xs text-[var(--text-faint)]">{entryCounts[m.id] || 0}</span>
+            </button>
+          );
+        })}
+      </div>
+    </aside>
+  );
+}
+
+function MobileNav({ page, goto }) {
+  const item = (icon, target) => {
+    const active = page.type === target;
+    return (
+      <button onClick={() => goto({ type: target })} className={`flex-1 flex flex-col items-center justify-center gap-1 py-2.5 ${active ? 'text-[var(--accent)]' : 'text-[var(--text-faint)]'}`}>
+        <Icon name={icon} size={20} />
+      </button>
+    );
+  };
+  return (
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur border-t border-[var(--border-soft)] flex" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {item('home', 'home')}
+      {item('inbox', 'library')}
+      {item('heart', 'favorites')}
+      {item('archive', 'archive')}
+      {item('settings', 'settings')}
+    </nav>
+  );
+}
+
+/* ----------------------------- Top bar / filter bar ----------------------------- */
+function FilterBar({ search, setSearch, sortBy, setSortBy, filters, setFilters, moods, allTags, showMoodFilter }) {
+  const [open, setOpen] = useState(false);
+  const popRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (popRef.current && !popRef.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const activeCount = (filters.moodIds?.length || 0) + (filters.tags?.length || 0) + (filters.dateFrom || filters.dateTo ? 1 : 0);
+
+  return (
+    <div className="flex flex-col gap-3 mb-6">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Icon name="search" size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)]" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search memories, people, places, songs…"
+            className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-full pl-10 pr-4 py-2.5 text-sm placeholder:text-[var(--text-faint)] focus:border-[var(--accent)]/50"
+          />
+        </div>
+
+        <div className="relative">
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            className="appearance-none bg-[var(--surface)] border border-[var(--border)] rounded-full pl-9 pr-9 py-2.5 text-sm cursor-pointer hover:bg-[var(--surface-hover)]"
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="edited">Recently edited</option>
+            <option value="alpha">Alphabetical</option>
+          </select>
+          <Icon name="sort" size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)] pointer-events-none" />
+          <Icon name="chevronDown" size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)] pointer-events-none" />
+        </div>
+
+        <div className="relative" ref={popRef}>
+          <button onClick={() => setOpen(o => !o)} aria-expanded={open} className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-sm ${activeCount ? 'border-[var(--accent)]/50 text-[var(--accent)] bg-[var(--accent-dim)]' : 'border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)]'}`}>
+            <Icon name="filter" size={14} />
+            Filter{activeCount ? ` · ${activeCount}` : ''}
+          </button>
+          {open && (
+            <div className="absolute right-0 mt-2 w-72 bg-[var(--bg-elevated)] border border-[var(--border)] rounded-2xl shadow-2xl p-4 z-30 modal-pop">
+              {showMoodFilter && (
+                <div className="mb-4">
+                  <div className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-2">Mood</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {moods.map(m => {
+                      const active = filters.moodIds?.includes(m.id);
+                      return (
+                        <button key={m.id} onClick={() => setFilters(f => ({ ...f, moodIds: active ? f.moodIds.filter(x => x !== m.id) : [...(f.moodIds || []), m.id] }))}
+                          className={`text-xs px-2.5 py-1 rounded-full border ${active ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--accent-dim)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                          <span className="inline-flex items-center gap-1.5">
+                            <MoodIcon mood={m} size={14} />
+                            <span>{m.name}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {!!allTags.length && (
+                <div className="mb-4">
+                  <div className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-2">Tags</div>
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {allTags.map(t => {
+                      const active = filters.tags?.includes(t);
+                      return (
+                        <button key={t} onClick={() => setFilters(f => ({ ...f, tags: active ? f.tags.filter(x => x !== t) : [...(f.tags || []), t] }))}
+                          className={`text-xs px-2.5 py-1 rounded-full border ${active ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--accent-dim)]' : 'border-[var(--border)] text-[var(--text-muted)]'}`}>
+                          #{t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              <div className="mb-2">
+                <div className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-2">Date range</div>
+                <div className="flex items-center gap-2">
+                  <input type="date" value={filters.dateFrom || ''} onChange={e => setFilters(f => ({ ...f, dateFrom: e.target.value }))} className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs" />
+                  <span className="text-[var(--text-faint)]">–</span>
+                  <input type="date" value={filters.dateTo || ''} onChange={e => setFilters(f => ({ ...f, dateTo: e.target.value }))} className="flex-1 bg-[var(--surface)] border border-[var(--border)] rounded-lg px-2 py-1.5 text-xs" />
+                </div>
+              </div>
+              {activeCount > 0 && (
+                <button onClick={() => setFilters({ moodIds: [], tags: [], dateFrom: '', dateTo: '' })} className="text-xs text-[var(--text-muted)] hover:text-[var(--danger)] mt-2">Clear filters</button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Vinyl card ----------------------------- */
+function VinylCard({ entry, mood, onOpen, onDelete, dense }) {
+  const labelColor = mood?.gradient?.[0] || GRADIENT_PRESETS[0][0];
+
+  return (
+    <div className="vinyl-wrap group flex flex-col">
+      <div className="vinyl-scale relative">
+        <div className="vinyl w-full cursor-pointer" onClick={onOpen} aria-label={`Open ${entry.title}`}>
+          <div className="vinyl-label" style={{ background: labelColor }}>
+            {/* Keep the center label intentionally clean — the entry title lives below the record. */}
+          </div>
+        </div>
+
+        {/* The only hover action on a vinyl: a small delete button in the top-right. */}
+        {onDelete && (
+          <button
+            onClick={(event) => { event.stopPropagation(); onDelete(); }}
+            title="Delete"
+            aria-label={`Delete ${entry.title}`}
+            className="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-black/75 border border-white/15 text-white/80 backdrop-blur-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-150 hover:text-[var(--danger)] hover:bg-black/90 hover:border-[var(--danger)]/40"
+          >
+            <Icon name="trash" size={14} />
+          </button>
+        )}
+      </div>
+
+      {!dense && (
+        <div className="mt-3 px-0.5">
+          <p className="text-sm font-medium truncate">{entry.title}</p>
+          <p className="text-xs text-[var(--text-faint)] mt-0.5 flex items-center gap-1.5">
+            {mood ? <MoodIcon mood={mood} size={13} /> : null}
+            <span>{mood ? mood.name : 'Unsorted'} · {formatDateShort(entry.date)}</span>
+          </p>
+          {hasSong(entry) && (
+            <p className="text-xs text-[var(--text-muted)] mt-1 flex items-center gap-1.5 min-w-0" title={songLabel(entry.song)}>
+              <Icon name="music" size={12} className="shrink-0 text-[var(--accent)]" />
+              <span className="truncate">{entry.song.title}</span>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ----------------------------- Profile name ----------------------------- */
+function ProfileName({ name, onRename }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name);
+  const commit = () => { onRename(draft.trim().slice(0, 40)); setEditing(false); };
+  const headingCls = 'font-display text-5xl md:text-6xl lg:text-7xl leading-[0.95] tracking-tight';
+
+  if (editing) {
+    return (
+      <input autoFocus value={draft} onChange={e => setDraft(e.target.value)} onBlur={commit} maxLength={40}
+        onKeyDown={e => { if (e.key === 'Enter') commit(); if (e.key === 'Escape') { e.stopPropagation(); setDraft(name); setEditing(false); } }}
+        placeholder="Your name" aria-label="Your name"
+        className={`${headingCls} mb-4 w-full max-w-md bg-transparent border-b border-[var(--accent)]/60 placeholder:text-[var(--text-faint)]`} />
+    );
+  }
+  return (
+    <button onClick={() => { setDraft(name); setEditing(true); }} title="Edit your name"
+      className="group flex items-center gap-3 mb-4 text-left">
+      <h1 className={`${headingCls} ${name ? '' : 'text-[var(--text-muted)]'}`}>{name || 'Your Name'}</h1>
+      <span className="text-[var(--text-faint)] group-hover:text-[var(--accent)] transition-colors"><Icon name="edit" size={20} /></span>
+    </button>
+  );
+}
+
+/* ----------------------------- Home Page ----------------------------- */
+function HomePage({ moods, entries, goto, openEntryFrom, onCreateMood, onWrite, onToggleFavorite, onArchive, onDelete, profileName, onRename }) {
+  const activeEntries = useMemo(() => entries.filter(e => !e.archived), [entries]);
+
+  const counts = useMemo(() => {
+    const c = {};
+    activeEntries.forEach(e => { c[e.mood] = (c[e.mood] || 0) + 1; });
+    return c;
+  }, [activeEntries]);
+
+  const recent = useMemo(() => [...activeEntries].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6), [activeEntries]);
+
+  const memoryCount = activeEntries.length;
+  const favoriteCount = activeEntries.filter(e => e.favorite).length;
+
+  return (
+    <div className="fade-slide-in">
+      <div
+        className="relative rounded-3xl overflow-hidden mb-10 px-7 py-10 md:px-10 md:py-11"
+        style={{ background: 'radial-gradient(120% 140% at 15% 0%, rgba(53,208,127,0.12), transparent 55%), var(--bg-elevated)' }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center gap-7 md:gap-9">
+          {/* Profile avatar */}
+          <div className="w-36 h-36 md:w-44 md:h-44 rounded-full shrink-0 bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text-faint)]">
+            <svg
+              width="72"
+              height="72"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5.5 20c.45-3.7 3.05-5.75 6.5-5.75s6.05 2.05 6.5 5.75" />
+            </svg>
+          </div>
+
+          {/* Profile information + existing actions */}
+          <div className="min-w-0">
+            <p className="text-sm md:text-base font-medium text-[var(--text)] mb-2">Profile</p>
+            <ProfileName name={profileName} onRename={onRename} />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm md:text-base text-[var(--text-muted)] mb-7">
+              <span>
+                {plural(moods.length, 'Mood Playlist')}
+              </span>
+              <span aria-hidden="true" className="text-[var(--text-faint)]">•</span>
+              <span>
+                {memoryCount} {memoryCount === 1 ? 'Memory' : 'Memories'}
+              </span>
+              <span aria-hidden="true" className="text-[var(--text-faint)]">•</span>
+              <span>
+                {favoriteCount} {favoriteCount === 1 ? 'Favourite' : 'Favourites'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Btn variant="solid" size="lg" onClick={onWrite}>
+                <Icon name="plus" size={16} />Write a Memory
+              </Btn>
+              <Btn variant="ghost" size="lg" onClick={() => goto({ type: 'library' })}>
+                Explore Memories
+              </Btn>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="font-display text-xl">Your Moods</h2>
+        <button onClick={onCreateMood} className="text-sm text-[var(--text-muted)] hover:text-[var(--accent)] flex items-center gap-1.5"><Icon name="plus" size={14} />Create Mood</button>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 mb-11">
+        {moods.map(m => (
+          <button key={m.id} onClick={() => goto({ type: 'mood', id: m.id })} className="card-lift text-left rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface)]">
+            <div className="h-20 relative" style={{ background: gradientCSS(m.gradient) }}>
+              <span className="absolute bottom-2 left-3 text-white/90 drop-shadow-sm">
+                <MoodIcon mood={m} size={25} />
+              </span>
+            </div>
+            <div className="px-3.5 py-3">
+              <p className="text-sm font-medium truncate">{m.name}</p>
+              <p className="text-xs text-[var(--text-faint)] mt-0.5">{plural(counts[m.id] || 0, 'memory')}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="font-display text-xl">Recently Remembered</h2>
+        <button onClick={() => goto({ type: 'library' })} className="text-sm text-[var(--text-muted)] hover:text-[var(--text)]">See all</button>
+      </div>
+      {recent.length === 0 ? (
+        <EmptyState icon="disc" title="Nothing here yet" body="Write your first memory to start building your soundtrack." action={<Btn variant="solid" onClick={onWrite}>Write a Memory</Btn>} />
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-7">
+          {recent.map(e => (
+            <VinylCard key={e.id} entry={e} mood={moodById(moods, e.mood)} onOpen={() => openEntryFrom(recent, e.id)}
+              onDelete={() => onDelete(e.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ----------------------------- Mood / Library / Favorites / Archive listing page ----------------------------- */
+function ListingPage({ title, subtitle, emoji, headerMood, entries, moods, openEntryFrom, onWrite, onToggleFavorite, onArchive, onDelete,
+  onRestore, onPermaDelete, showMoodFilter, allTags, emptyIcon, emptyTitle, emptyBody, archivedView, headerGradient }) {
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [filters, setFilters] = useState({ moodIds: [], tags: [], dateFrom: '', dateTo: '' });
+
+  const filtered = useMemo(() => applyFiltersSort(entries, moods, { search, sortBy, filters }), [entries, moods, search, sortBy, filters]);
+
+  return (
+    <div className="fade-slide-in">
+      <div className="mb-7">
+        {headerGradient && (
+          <div className="w-20 h-20 rounded-2xl mb-4 flex items-center justify-center text-white/90 shadow-lg" style={{ background: gradientCSS(headerGradient) }}>
+            {headerMood ? <MoodIcon mood={headerMood} size={36} /> : <Icon name="moodDefault" size={36} />}
+          </div>
+        )}
+        <h1 className="font-display text-3xl mb-1.5">{title}</h1>
+        <p className="text-[var(--text-muted)] text-sm">{subtitle}</p>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 mb-1">
+        <FilterBar search={search} setSearch={setSearch} sortBy={sortBy} setSortBy={setSortBy} filters={filters} setFilters={setFilters} moods={moods} allTags={allTags} showMoodFilter={showMoodFilter} />
+        {onWrite && <div className="hidden sm:block mb-6"><Btn variant="solid" onClick={onWrite}><Icon name="plus" size={15} />Write a Memory</Btn></div>}
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} action={onWrite ? <Btn variant="solid" onClick={onWrite}>Write a Memory</Btn> : null} />
+      ) : archivedView ? (
+        <div className="flex flex-col divide-y divide-[var(--border-soft)]">
+          {filtered.map(e => {
+            const mood = moodById(moods, e.mood);
+            return (
+              <div key={e.id} className="flex items-center gap-4 py-3.5 group">
+                <div className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center text-white/90" style={{ background: gradientCSS(mood ? mood.gradient : GRADIENT_PRESETS[0]) }}>
+                  <MoodIcon mood={mood} size={21} />
+                </div>
+                <div className="min-w-0 flex-1 cursor-pointer" onClick={() => openEntryFrom(filtered, e.id)}>
+                  <p className="text-sm font-medium truncate">{e.title}</p>
+                  <p className="text-xs text-[var(--text-faint)] mt-0.5">{mood ? mood.name : 'Unsorted'} · {formatDateShort(e.date)}</p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Btn variant="ghost" size="sm" onClick={() => onRestore(e.id)}>Restore</Btn>
+                  <IconBtn name="trash" onClick={() => onPermaDelete(e.id)} title="Delete forever" danger />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-4 gap-y-8">
+          {filtered.map(e => (
+            <VinylCard key={e.id} entry={e} mood={moodById(moods, e.mood)} onOpen={() => openEntryFrom(filtered, e.id)}
+              onDelete={() => onDelete(e.id)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ----------------------------- Entry Modal ----------------------------- */
+function EntryModal({ entry, mood, onClose, onEdit, onDelete, onArchive, onToggleFavorite, onPrev, onNext, canPrev, canNext, isArchived, onRestore }) {
+  if (!entry) return null;
+  const paragraphs = entry.content.split('\n').filter(Boolean);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm scrim-in" onClick={onClose}>
+      <div className="modal-pop bg-[var(--bg-elevated)] w-full sm:max-w-2xl sm:rounded-3xl rounded-t-3xl border border-[var(--border)] max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="relative h-40 sm:h-48 rounded-t-3xl overflow-hidden" style={{ background: gradientCSS(mood ? mood.gradient : GRADIENT_PRESETS[0]) }}>
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 100%)' }} />
+          <button onClick={onClose} className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/30 text-white flex items-center justify-center hover:bg-black/50">
+            <Icon name="x" size={16} />
+          </button>
+          <div className="absolute bottom-4 left-6">
+            <p className="text-white/80 text-xs uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              {mood ? <MoodIcon mood={mood} size={13} /> : null}
+              <span>{mood ? mood.name : 'Unsorted'}</span>
+            </p>
+            <p className="text-white/70 text-xs">{formatDateLong(entry.date)}</p>
+          </div>
+        </div>
+
+        <div className="px-6 sm:px-8 py-7">
+          <h2 className="font-display text-2xl sm:text-3xl leading-tight mb-3">{entry.title}</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--text-muted)] mb-6">
+            {entry.time && <span className="flex items-center gap-1"><Icon name="clock" size={13} />{formatTime12(entry.time)}</span>}
+            {entry.location && <span className="flex items-center gap-1"><Icon name="mapPin" size={13} />{entry.location}</span>}
+            {entry.people && <span className="flex items-center gap-1"><Icon name="users" size={13} />{entry.people}</span>}
+          </div>
+
+          {hasSong(entry) && (
+            <a href={listenUrl(entry.song)} target="_blank" rel="noopener noreferrer"
+              className="group flex items-center gap-3 mb-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] px-4 py-3 transition-colors">
+              <span className="w-10 h-10 rounded-full shrink-0 vinyl-mini flex items-center justify-center text-white/90" style={{ background: gradientCSS(mood ? mood.gradient : GRADIENT_PRESETS[0]) }}>
+                <Icon name="music" size={16} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] uppercase tracking-wider text-[var(--accent)]">Soundtrack</span>
+                <span className="block text-sm font-medium truncate">{entry.song.title}</span>
+                {entry.song.artist && <span className="block text-xs text-[var(--text-faint)] truncate">{entry.song.artist}</span>}
+              </span>
+              <span className="text-xs text-[var(--text-muted)] group-hover:text-[var(--text)] flex items-center gap-1 shrink-0">
+                {safeUrl(entry.song.url) ? 'Listen' : 'Find it'}<Icon name="external" size={13} />
+              </span>
+            </a>
+          )}
+
+          <div className="font-display text-[17px] leading-relaxed text-[var(--text)]/95 space-y-4 mb-6">
+            {paragraphs.map((p, i) => (
+              <p key={i} className={i === 0 ? 'drop-cap' : ''}>{p}</p>
+            ))}
+          </div>
+
+          {!!(entry.tags && entry.tags.length) && (
+            <div className="flex flex-wrap gap-1.5 mb-7">
+              {entry.tags.map(t => <Chip key={t}>#{t}</Chip>)}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-[var(--border-soft)] pt-5">
+            <div className="flex items-center gap-1">
+              <IconBtn name="chevronLeft" onClick={onPrev} title="Previous" className={!canPrev ? 'opacity-30 pointer-events-none' : ''} />
+              <IconBtn name="chevronRight" onClick={onNext} title="Next" className={!canNext ? 'opacity-30 pointer-events-none' : ''} />
+            </div>
+            <div className="flex items-center gap-1">
+              <IconBtn name={entry.favorite ? 'heartFill' : 'heart'} active={entry.favorite} onClick={onToggleFavorite} title="Favorite" />
+              {!isArchived && <IconBtn name="edit" onClick={onEdit} title="Edit" />}
+              {isArchived ? (
+                <Btn variant="ghost" size="sm" onClick={onRestore}>Restore</Btn>
+              ) : (
+                <IconBtn name="archive" onClick={onArchive} title="Archive" />
+              )}
+              <IconBtn name="trash" onClick={onDelete} title="Delete" danger />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Editor Modal ----------------------------- */
+function EditorModal({ initial, moods, onSave, onCancel }) {
+  const isNew = !initial;
+  const [form, setForm] = useState(() => initial ? {
+    ...initial, tagsText: (initial.tags || []).join(', '),
+    songTitle: initial.song?.title || '', songArtist: initial.song?.artist || '', songUrl: initial.song?.url || '',
+  } : {
+    title: '', date: todayISO(0), time: new Date().toTimeString().slice(0, 5),
+    mood: moods[0]?.id || '', location: '', people: '', tagsText: '', content: '',
+    songTitle: '', songArtist: '', songUrl: '',
+  });
+  const songUrlInvalid = !!form.songUrl.trim() && !safeUrl(form.songUrl);
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const handleSave = () => {
+    if (!form.title.trim() || !form.content.trim() || songUrlInvalid) return;
+    const tags = form.tagsText.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const { songTitle, songArtist, songUrl, tagsText, ...rest } = form;
+    const song = songTitle.trim() ? { title: songTitle.trim(), artist: songArtist.trim(), url: safeUrl(songUrl) } : null;
+    onSave({ ...rest, tags, song });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm scrim-in" onClick={onCancel}>
+      <div className="modal-pop bg-[var(--bg-elevated)] w-full sm:max-w-xl sm:rounded-3xl rounded-t-3xl border border-[var(--border)] max-h-[94vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-soft)] sticky top-0 bg-[var(--bg-elevated)] z-10">
+          <h2 className="font-display text-xl">{isNew ? 'Write a Memory' : 'Edit Memory'}</h2>
+          <IconBtn name="x" onClick={onCancel} title="Close" />
+        </div>
+
+        <div className="px-6 py-6 flex flex-col gap-4">
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Title</label>
+            <input value={form.title} onChange={e => set('title', e.target.value)} placeholder="Give this memory a name"
+              className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm focus:border-[var(--accent)]/50" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Date</label>
+              <input type="date" value={form.date} onChange={e => set('date', e.target.value)}
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Time</label>
+              <input type="time" value={form.time} onChange={e => set('time', e.target.value)}
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Mood playlist</label>
+            <div className="relative">
+              <select value={form.mood} onChange={e => set('mood', e.target.value)}
+                className="w-full appearance-none bg-[var(--surface)] border border-[var(--border)] rounded-xl pl-4 pr-9 py-2.5 text-sm">
+                {moods.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+              <Icon name="chevronDown" size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-faint)] pointer-events-none" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Location</label>
+              <input value={form.location} onChange={e => set('location', e.target.value)} placeholder="Optional"
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-[var(--text-faint)] mb-1.5 block">People</label>
+              <input value={form.people} onChange={e => set('people', e.target.value)} placeholder="Comma separated"
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Tags</label>
+            <input value={form.tagsText} onChange={e => set('tagsText', e.target.value)} placeholder="comma, separated, tags"
+              className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+          </div>
+
+          <fieldset className="rounded-2xl border border-[var(--border)] px-4 pt-3 pb-4">
+            <legend className="text-xs text-[var(--text-faint)] px-1.5 flex items-center gap-1.5"><Icon name="music" size={12} className="text-[var(--accent)]" />Soundtrack (optional)</legend>
+            <div className="grid grid-cols-2 gap-3 mb-3">
+              <input value={form.songTitle} onChange={e => set('songTitle', e.target.value)} placeholder="Song" aria-label="Song title"
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+              <input value={form.songArtist} onChange={e => set('songArtist', e.target.value)} placeholder="Artist" aria-label="Artist"
+                className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+            </div>
+            <input value={form.songUrl} onChange={e => set('songUrl', e.target.value)} placeholder="Link (Spotify, YouTube…) — leave blank to search Spotify" aria-label="Song link"
+              className={`w-full bg-[var(--surface)] border rounded-xl px-4 py-2.5 text-sm ${songUrlInvalid ? 'border-[var(--danger)]' : 'border-[var(--border)]'}`} />
+            {songUrlInvalid && <p className="text-xs text-[var(--danger)] mt-1.5">Use a full link starting with https://</p>}
+          </fieldset>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Journal entry</label>
+            <textarea value={form.content} onChange={e => set('content', e.target.value)} rows={7} placeholder="What happened? What did it feel like?"
+              className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-3 text-sm leading-relaxed resize-none" />
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 px-6 py-5 border-t border-[var(--border-soft)] sticky bottom-0 bg-[var(--bg-elevated)]">
+          <Btn variant="plain" onClick={onCancel}>Cancel</Btn>
+          <Btn variant="solid" onClick={handleSave} disabled={!form.title.trim() || !form.content.trim() || songUrlInvalid}>Save Memory</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Confirm dialog ----------------------------- */
+function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm scrim-in px-4" onClick={onCancel}>
+      <div className="modal-pop bg-[var(--bg-elevated)] w-full max-w-sm rounded-2xl border border-[var(--border)] p-6" onClick={e => e.stopPropagation()}>
+        <h3 className="font-display text-lg mb-2">{title}</h3>
+        <p className="text-sm text-[var(--text-muted)] mb-6">{body}</p>
+        <div className="flex justify-end gap-2.5">
+          <Btn variant="plain" onClick={onCancel}>Cancel</Btn>
+          <Btn variant="danger" onClick={onConfirm}>{confirmLabel || 'Delete'}</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Create Mood Modal ----------------------------- */
+function CreateMoodModal({ onSave, onCancel }) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [gradient, setGradient] = useState(GRADIENT_PRESETS[0]);
+
+  const handleSave = () => {
+    if (!name.trim()) return;
+    onSave({ id: 'mood-' + uid(), name: name.trim(), emoji: '✨', icon: 'moodDefault', description: description.trim(), gradient, custom: true });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm scrim-in" onClick={onCancel}>
+      <div className="modal-pop bg-[var(--bg-elevated)] w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl border border-[var(--border)] max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-soft)]">
+          <h2 className="font-display text-xl flex items-center gap-2"><Icon name="sparkle" size={18} className="text-[var(--accent)]" />Create Mood</h2>
+          <IconBtn name="x" onClick={onCancel} title="Close" />
+        </div>
+        <div className="px-6 py-6 flex flex-col gap-4">
+          <div className="w-full h-20 rounded-2xl flex items-center justify-center text-white/90" style={{ background: gradientCSS(gradient) }}>
+            <MoodIcon mood={{ id: 'custom-mood-preview' }} size={30} />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Name</label>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Golden Hour" className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Description</label>
+            <input value={description} onChange={e => setDescription(e.target.value)} placeholder="What kind of memories live here?" className="w-full bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-sm" />
+          </div>
+
+          <div>
+            <label className="text-xs text-[var(--text-faint)] mb-1.5 block">Cover</label>
+            <div className="flex flex-wrap gap-2">
+              {GRADIENT_PRESETS.map((g, i) => (
+                <button key={i} onClick={() => setGradient(g)} className="w-9 h-9 rounded-full border-2" style={{ background: gradientCSS(g), borderColor: gradient === g ? 'var(--accent)' : 'transparent' }} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center justify-end gap-2.5 px-6 py-5 border-t border-[var(--border-soft)]">
+          <Btn variant="plain" onClick={onCancel}>Cancel</Btn>
+          <Btn variant="solid" onClick={handleSave} disabled={!name.trim()}>Create Mood</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Settings page ----------------------------- */
+function SettingsPage({ moods, entries, onDeleteMood, onResetData }) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const counts = useMemo(() => {
+    const c = {};
+    entries.forEach(e => { c[e.mood] = (c[e.mood] || 0) + 1; });
+    return c;
+  }, [entries]);
+
+  return (
+    <div className="fade-slide-in max-w-xl">
+      <h1 className="font-display text-3xl mb-1.5">Settings</h1>
+      <p className="text-[var(--text-muted)] text-sm mb-8">Manage your mood playlists and app data.</p>
+
+      <h2 className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-3">Mood playlists</h2>
+      <div className="flex flex-col divide-y divide-[var(--border-soft)] mb-10 border border-[var(--border-soft)] rounded-2xl overflow-hidden">
+        {moods.map(m => (
+          <div key={m.id} className="flex items-center gap-3 px-4 py-3">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center text-white/90" style={{ background: gradientCSS(m.gradient) }}><MoodIcon mood={m} size={17} /></div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium">{m.name}</p>
+              <p className="text-xs text-[var(--text-faint)]">{plural(counts[m.id] || 0, 'memory')}{!m.custom ? ' · built-in' : ''}</p>
+            </div>
+            {m.custom && (
+              <IconBtn name="trash" danger title={counts[m.id] ? 'Move memories out first' : 'Delete mood'}
+                onClick={() => !counts[m.id] && onDeleteMood(m.id)}
+                className={counts[m.id] ? 'opacity-30 pointer-events-none' : ''} />
+            )}
+          </div>
+        ))}
+      </div>
+
+      <h2 className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-3">Data</h2>
+      <div className="border border-[var(--border-soft)] rounded-2xl px-4 py-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium">Reset all data</p>
+          <p className="text-xs text-[var(--text-faint)] mt-0.5">Restores the sample memories and default moods.</p>
+        </div>
+        <Btn variant="danger" size="sm" onClick={() => setConfirmReset(true)}>Reset</Btn>
+      </div>
+
+      <ConfirmDialog open={confirmReset} title="Reset all data?" body="This clears every memory and custom mood on this device and restores the sample content. This cannot be undone."
+        confirmLabel="Reset" onConfirm={() => { onResetData(); setConfirmReset(false); }} onCancel={() => setConfirmReset(false)} />
+    </div>
+  );
+}
+
+/* ----------------------------- Queue Panel ----------------------------- */
+function QueuePanel({ queueIds, nowId, entries, moods, onClose, onJump, onRemove, onMove }) {
+  const nowIdx = queueIds.indexOf(nowId);
+  const upNext = queueIds.slice(nowIdx + 1).map(id => entries.find(e => e.id === id)).filter(Boolean);
+  const current = entries.find(e => e.id === nowId);
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 scrim-in" onClick={onClose}>
+      <div className="panel-slide w-full sm:w-96 h-full bg-[var(--bg-elevated)] border-l border-[var(--border)] flex flex-col" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 py-5 border-b border-[var(--border-soft)]">
+          <h2 className="font-display text-lg">Memory Queue</h2>
+          <IconBtn name="x" onClick={onClose} title="Close" />
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 py-5">
+          {current && (
+            <div className="mb-6">
+              <p className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-2">Currently remembering</p>
+              <div className="flex items-center gap-3 bg-[var(--surface)] rounded-xl px-3 py-3">
+                <div className="w-10 h-10 rounded-full shrink-0" style={{ background: gradientCSS(moodById(moods, current.mood)?.gradient || GRADIENT_PRESETS[0]) }} />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate">{current.title}</p>
+                  <p className="text-xs text-[var(--text-faint)]">{moodById(moods, current.mood)?.name || 'Unsorted'}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          <p className="text-xs uppercase tracking-wider text-[var(--text-faint)] mb-2">Up next</p>
+          {upNext.length === 0 ? (
+            <p className="text-sm text-[var(--text-faint)]">Nothing queued after this one.</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              {upNext.map((e, i) => (
+                <div key={e.id} className="flex items-center gap-2.5 group px-2 py-2 rounded-xl hover:bg-[var(--surface)]">
+                  <span className="text-xs text-[var(--text-faint)] w-4 shrink-0">{i + 1}</span>
+                  <div className="min-w-0 flex-1 cursor-pointer" onClick={() => onJump(e.id)}>
+                    <p className="text-sm truncate">{e.title}</p>
+                    <p className="text-xs text-[var(--text-faint)] truncate">{moodById(moods, e.mood)?.name}</p>
+                  </div>
+                  <div className="flex items-center opacity-0 group-hover:opacity-100 shrink-0">
+                    <IconBtn name="chevronUp" size={13} onClick={() => onMove(e.id, -1)} title="Move up" className="w-6 h-6" />
+                    <IconBtn name="chevronDown" size={13} onClick={() => onMove(e.id, 1)} title="Move down" className="w-6 h-6" />
+                    <IconBtn name="x" size={13} onClick={() => onRemove(e.id)} title="Remove" className="w-6 h-6" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- Now Playing Bar ----------------------------- */
+function NowPlayingBar({ entry, mood, onOpen, onPrev, onNext, canPrev, canNext, onToggleFavorite, onQueue }) {
+  return (
+    <div className="fixed bottom-0 left-0 right-0 md:bottom-0 z-30 bg-[var(--bg-elevated)]/97 backdrop-blur border-t border-[var(--border-soft)]"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="max-w-full mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-3 md:mb-0 mb-[52px]">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          {entry ? (
+            <React.Fragment>
+              <div className="w-11 h-11 rounded-full shrink-0 vinyl-mini relative" style={{ background: gradientCSS(mood ? mood.gradient : GRADIENT_PRESETS[0]) }}>
+                <div className="absolute inset-[38%] rounded-full bg-black/40" />
+              </div>
+              <div className="min-w-0 cursor-pointer" onClick={onOpen}>
+                <p className="text-[10px] uppercase tracking-wider text-[var(--accent)] mb-0.5">Now Remembering</p>
+                <p className="text-sm font-medium truncate">{entry.title}</p>
+                <p className="text-xs text-[var(--text-faint)] truncate">
+                  {hasSong(entry) ? <span>♪ {songLabel(entry.song)}</span> : <span>{mood ? mood.name : 'Unsorted'} · {formatDateShort(entry.date)}</span>}
+                </p>
+              </div>
+            </React.Fragment>
+          ) : (
+            <div className="flex items-center gap-3 text-[var(--text-faint)]">
+              <div className="w-11 h-11 rounded-full shrink-0 bg-[var(--surface)] flex items-center justify-center"><Icon name="disc" size={18} /></div>
+              <p className="text-sm">Open a memory to begin remembering</p>
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <IconBtn name="skipBack" onClick={onPrev} title="Previous memory" className={!canPrev ? 'opacity-30 pointer-events-none' : ''} />
+          <IconBtn name="play" onClick={onOpen} title="Open memory" className={!entry ? 'opacity-30 pointer-events-none' : ''} />
+          <IconBtn name="skipForward" onClick={onNext} title="Next memory" className={!canNext ? 'opacity-30 pointer-events-none' : ''} />
+          <span className="hidden sm:inline-flex">
+            <IconBtn name={entry?.favorite ? 'heartFill' : 'heart'} active={entry?.favorite} onClick={onToggleFavorite} title="Favorite" className={!entry ? 'opacity-30 pointer-events-none' : ''} />
+          </span>
+          <IconBtn name="list" onClick={onQueue} title="Queue" className={!entry ? 'opacity-30 pointer-events-none' : ''} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- App ----------------------------- */
+function App() {
+  const initial = loadState();
+
+  const [entries, setEntries] = useState(() => initial?.entries || buildInitialEntries());
+  const [moods, setMoods] = useState(() => initial?.moods || DEFAULT_MOODS);
+  const [page, setPage] = useState({ type: 'home' });
+  const [queueIds, setQueueIds] = useState(() => initial?.queueIds || []);
+  const [nowId, setNowId] = useState(() => initial?.nowId || null);
+  const [profileName, setProfileName] = useState(() => initial?.profileName || '');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null); // 'new' | entry object | null
+  const [creatingMood, setCreatingMood] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { type: 'delete'|'perma', id }
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  useEffect(() => { saveState({ entries, moods, queueIds, nowId, profileName }); }, [entries, moods, queueIds, nowId, profileName]);
+
+  const toastTimer = useRef(null);
+  const showToast = useCallback((msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current); // a new toast gets its full 2.2 s
+    toastTimer.current = setTimeout(() => setToast(null), 2200);
+  }, []);
+
+  const goto = (p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  const activeEntries = useMemo(() => entries.filter(e => !e.archived), [entries]);
+  const nowEntry = entries.find(e => e.id === nowId) || null;
+  const nowMood = nowEntry ? moodById(moods, nowEntry.mood) : null;
+  const nowIdx = queueIds.indexOf(nowId);
+  const canPrev = nowIdx > 0;
+  const canNext = nowIdx >= 0 && nowIdx < queueIds.length - 1;
+
+  const playFrom = (list, id) => { setQueueIds(list.map(e => e.id)); setNowId(id); };
+  const openEntryFrom = (list, id) => { playFrom(list, id); setModalOpen(true); };
+
+  const goPrev = () => { if (canPrev) setNowId(queueIds[nowIdx - 1]); };
+  const goNext = () => { if (canNext) setNowId(queueIds[nowIdx + 1]); };
+
+  const toggleFavorite = (id) => {
+    setEntries(es => es.map(e => e.id === id ? { ...e, favorite: !e.favorite, updatedAt: Date.now() } : e));
+  };
+
+  const archiveEntry = (id) => {
+    setEntries(es => es.map(e => e.id === id ? { ...e, archived: true, updatedAt: Date.now() } : e));
+    if (id === nowId) { setModalOpen(false); }
+    setQueueIds(q => q.filter(x => x !== id));
+    showToast('Memory archived');
+  };
+
+  const restoreEntry = (id) => {
+    setEntries(es => es.map(e => e.id === id ? { ...e, archived: false, updatedAt: Date.now() } : e));
+    showToast('Memory restored');
+  };
+
+  const requestDelete = (id) => setConfirm({ type: 'delete', id });
+  const requestPermaDelete = (id) => setConfirm({ type: 'perma', id });
+
+  const confirmDeleteNow = () => {
+    if (!confirm) return;
+    const id = confirm.id;
+    setEntries(es => es.filter(e => e.id !== id));
+    setQueueIds(q => q.filter(x => x !== id));
+    if (id === nowId) { setNowId(null); setModalOpen(false); }
+    setConfirm(null);
+    showToast('Memory deleted');
+  };
+
+  const saveEntry = (form) => {
+    if (form.id) {
+      setEntries(es => es.map(e => e.id === form.id ? { ...e, ...form, updatedAt: Date.now() } : e));
+      showToast('Memory updated');
+    } else {
+      const newEntry = {
+        id: uid(), title: form.title.trim(), content: form.content.trim(), date: form.date, time: form.time,
+        mood: form.mood, location: form.location.trim(), people: form.people.trim(), tags: form.tags, song: form.song,
+        favorite: false, archived: false, createdAt: Date.now(), updatedAt: Date.now(),
+      };
+      setEntries(es => [newEntry, ...es]);
+      showToast('Memory saved');
+    }
+    setEditing(null);
+  };
+
+  const createMood = (mood) => {
+    setMoods(ms => [...ms, mood]);
+    setCreatingMood(false);
+    showToast('Mood created');
+  };
+
+  const deleteMood = (id) => {
+    setMoods(ms => ms.filter(m => m.id !== id));
+    showToast('Mood removed');
+  };
+
+  const resetData = () => {
+    const fresh = buildInitialEntries();
+    setEntries(fresh);
+    setMoods(DEFAULT_MOODS);
+    setQueueIds([]);
+    setNowId(null);
+    setModalOpen(false);
+    showToast('Data reset');
+  };
+
+  const moveInQueue = (id, dir) => {
+    setQueueIds(q => {
+      const arr = [...q];
+      const i = arr.indexOf(id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= arr.length || j <= nowIdx) return arr;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      return arr;
+    });
+  };
+
+  const removeFromQueue = (id) => {
+    setQueueIds(q => q.filter(x => x !== id));
+  };
+
+  const entryCounts = useMemo(() => {
+    const c = {};
+    activeEntries.forEach(e => { c[e.mood] = (c[e.mood] || 0) + 1; });
+    return c;
+  }, [activeEntries]);
+
+  const allTags = useMemo(() => {
+    const s = new Set();
+    entries.forEach(e => (e.tags || []).forEach(t => s.add(t)));
+    return Array.from(s).sort();
+  }, [entries]);
+
+  const openWriter = () => setEditing('new');
+
+  // Escape closes whichever layer is on top: confirm dialog, then editors, then the memory / queue.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (confirm) setConfirm(null);
+      else if (editing) setEditing(null);
+      else if (creatingMood) setCreatingMood(false);
+      else if (modalOpen) setModalOpen(false);
+      else if (queueOpen) setQueueOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirm, editing, creatingMood, modalOpen, queueOpen]);
+
+  let content = null;
+  if (page.type === 'home') {
+    content = <HomePage moods={moods} entries={entries} goto={goto} openEntryFrom={openEntryFrom} onCreateMood={() => setCreatingMood(true)}
+      onWrite={openWriter} onToggleFavorite={toggleFavorite} onArchive={archiveEntry} onDelete={requestDelete}
+      profileName={profileName} onRename={setProfileName} />;
+  } else if (page.type === 'mood') {
+    const mood = moodById(moods, page.id);
+    const list = activeEntries.filter(e => e.mood === page.id);
+    content = <ListingPage title={mood ? mood.name : 'Mood'} subtitle={`${list.length} ${list.length === 1 ? 'memory' : 'memories'} · ${mood ? mood.description : ''}`}
+      emoji={mood?.emoji} headerMood={mood} headerGradient={mood?.gradient} entries={list} moods={moods} openEntryFrom={openEntryFrom} onWrite={openWriter}
+      onToggleFavorite={toggleFavorite} onArchive={archiveEntry} onDelete={requestDelete} showMoodFilter={false} allTags={allTags}
+      emptyIcon="disc" emptyTitle="No memories here yet" emptyBody="Write a memory and add it to this mood to see it here." />;
+  } else if (page.type === 'library') {
+    content = <ListingPage title="Your Memories" subtitle={`${plural(activeEntries.length, 'memory')} in total`} entries={activeEntries} moods={moods}
+      openEntryFrom={openEntryFrom} onWrite={openWriter} onToggleFavorite={toggleFavorite} onArchive={archiveEntry} onDelete={requestDelete}
+      showMoodFilter={true} allTags={allTags} emptyIcon="inbox" emptyTitle="No memories yet" emptyBody="Everything you write will show up here." />;
+  } else if (page.type === 'favorites') {
+    const list = activeEntries.filter(e => e.favorite);
+    content = <ListingPage title="Favorite Memories" subtitle={`${list.length} ${list.length === 1 ? 'memory' : 'memories'} you've held onto`} entries={list} moods={moods}
+      openEntryFrom={openEntryFrom} onToggleFavorite={toggleFavorite} onArchive={archiveEntry} onDelete={requestDelete}
+      showMoodFilter={true} allTags={allTags} emptyIcon="heart" emptyTitle="No favorites yet" emptyBody="Favorite a memory and it'll show up here." />;
+  } else if (page.type === 'archive') {
+    const list = entries.filter(e => e.archived);
+    content = <ListingPage title="Archive" subtitle={`${list.length} archived ${list.length === 1 ? 'memory' : 'memories'}`} entries={list} moods={moods}
+      openEntryFrom={openEntryFrom} onRestore={restoreEntry} onPermaDelete={requestPermaDelete}
+      showMoodFilter={true} allTags={allTags} archivedView emptyIcon="archive" emptyTitle="Archive is empty" emptyBody="Memories you archive will be kept safely here." />;
+  } else if (page.type === 'settings') {
+    content = <SettingsPage moods={moods} entries={entries} onDeleteMood={deleteMood} onResetData={resetData} />;
+  }
+
+  const viewingEntry = modalOpen ? nowEntry : null;
+  const viewingIsArchived = viewingEntry ? viewingEntry.archived : false;
+
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar page={page} goto={goto} moods={moods} onCreateMood={() => setCreatingMood(true)} entryCounts={entryCounts} />
+
+      <main className="flex-1 min-w-0 px-5 sm:px-8 lg:px-10 py-7" style={{ paddingBottom: nowEntry || true ? '120px' : '40px' }}>
+        {content}
+      </main>
+
+      <MobileNav page={page} goto={goto} />
+
+      <NowPlayingBar entry={nowEntry} mood={nowMood} onOpen={() => nowEntry && setModalOpen(true)} onPrev={goPrev} onNext={goNext}
+        canPrev={canPrev} canNext={canNext} onToggleFavorite={() => nowEntry && toggleFavorite(nowEntry.id)} onQueue={() => nowEntry && setQueueOpen(true)} />
+
+      {viewingEntry && (
+        <EntryModal entry={viewingEntry} mood={moodById(moods, viewingEntry.mood)} onClose={() => setModalOpen(false)}
+          onEdit={() => { setEditing(viewingEntry); setModalOpen(false); }}
+          onDelete={() => requestDelete(viewingEntry.id)}
+          onArchive={() => archiveEntry(viewingEntry.id)}
+          onToggleFavorite={() => toggleFavorite(viewingEntry.id)}
+          onPrev={goPrev} onNext={goNext} canPrev={canPrev} canNext={canNext}
+          isArchived={viewingIsArchived} onRestore={() => { restoreEntry(viewingEntry.id); setModalOpen(false); }} />
+      )}
+
+      {editing && (
+        <EditorModal initial={editing === 'new' ? null : editing} moods={moods} onSave={saveEntry} onCancel={() => setEditing(null)} />
+      )}
+
+      {creatingMood && <CreateMoodModal onSave={createMood} onCancel={() => setCreatingMood(false)} />}
+
+      {queueOpen && (
+        <QueuePanel queueIds={queueIds} nowId={nowId} entries={entries} moods={moods} onClose={() => setQueueOpen(false)}
+          onJump={(id) => setNowId(id)} onRemove={removeFromQueue} onMove={moveInQueue} />
+      )}
+
+      <ConfirmDialog open={!!confirm} title="Delete this memory?" body="This memory will be permanently removed."
+        confirmLabel="Delete" onConfirm={confirmDeleteNow} onCancel={() => setConfirm(null)} />
+
+      <Toast toast={toast} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
