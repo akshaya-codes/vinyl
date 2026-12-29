@@ -67,7 +67,7 @@ A single HTML file: React 18 function components and hooks, compiled in the brow
 Built as a two-person team for Reframe (Pixelate, VIT) by:
 
 - **Akshaya Rajan** ([@akshaya-codes](https://github.com/akshaya-codes))
-- **Faaz**
+- **Faaz Shabeer** ([@Faaz-Codes](https://github.com/Faaz-Codes))
 
 ## License
 
